@@ -265,6 +265,28 @@ describe('xpath', () => {
             assert.deepEqual(expectedName, name, 'name() - "' + expectedName + '" !== "' + name + '"');
         });
 
+        it('should return an empty local-name() for nodes without an expanded-name', () => {
+            // XPath 1.0 5.1, 5.6 and 5.7: root, comment and text nodes have no expanded-name
+            var doc = parseXml('<p:r xmlns:p="urn:p" p:a="1">t<![CDATA[x]]><!--c--></p:r>');
+
+            [
+                '/',
+                '/*/text()[1]',
+                '/*/text()[2]', // CDATA section
+                '/*/comment()',
+            ].forEach(function (path) {
+                assert.strictEqual(xpath.select('local-name(' + path + ')', doc), '', 'local-name(' + path + ')');
+                assert.strictEqual(xpath.select('name(' + path + ')', doc), '', 'name(' + path + ')');
+            });
+
+            assert.strictEqual(xpath.select('count(/*/node()[local-name() = ""])', doc), 3);
+
+            // elements and attributes are unchanged
+            var select = xpath.useNamespaces({ p: 'urn:p' });
+            assert.strictEqual(select('local-name(/p:r)', doc), 'r');
+            assert.strictEqual(select('local-name(/p:r/@p:a)', doc), 'a');
+        });
+
         it('should support substring-after()', () => {
             var xml = '<classmate>Hermione</classmate>';
             var doc = parseXml(xml);

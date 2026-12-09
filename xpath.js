@@ -3849,13 +3849,20 @@ var xpath = (typeof exports === 'undefined') ? {} : exports;
             return new XString("");
         }
 
-        return new XString(
-            n.localName ||     //  standard elements and attributes
-            n.baseName ||     //  IE
-            n.target ||     //  processing instructions
-            n.nodeName ||     //  DOM1 elements
-            ""                 //  fallback
-        );
+        if (n.nodeType == NodeTypes.ELEMENT_NODE || n.nodeType == NodeTypes.ATTRIBUTE_NODE) {
+            return new XString(
+                n.localName ||     //  standard elements and attributes
+                n.baseName ||      //  IE
+                n.nodeName ||      //  DOM1 elements
+                ""                 //  fallback
+            );
+        } else if (n.nodeType === NodeTypes.PROCESSING_INSTRUCTION_NODE) {
+            return new XString(n.target || n.nodeName);
+        } else if (n.nodeType === NodeTypes.NAMESPACE_NODE) {
+            return new XString(n.localName);
+        }
+        // root, text and comment nodes have no expanded-name (XPath 1.0 5)
+        return new XString("");
     };
 
     Functions.namespaceURI = function () {
