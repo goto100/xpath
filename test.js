@@ -571,6 +571,34 @@ describe('xpath', () => {
             assert.equal('p', namespaces[4].localName);
         });
 
+        it('should not return namespace declarations on the attribute axis', () => {
+            // XPath 1.0 5.3: there are no attribute nodes for attributes that declare
+            // namespaces. They are namespace nodes instead (5.4).
+            const doc = parseXml('<p:book xmlns:p="http://book.com" xmlns="http://default.com" p:id="1" title="Harry Potter" xml:lang="en"><p:chapter xmlns:c="http://chapter.com"/></p:book>');
+            const names = (expr) => xpath.parse(expr).select({ node: doc }).map(n => n.nodeName);
+            const count = (expr) => xpath.parse(expr).evaluateNumber({ node: doc });
+
+            assert.deepEqual(names('/*/@*'), ['p:id', 'title', 'xml:lang']);
+            assert.deepEqual(names('/*/attribute::node()'), ['p:id', 'title', 'xml:lang']);
+            assert.deepEqual(names('//@*'), ['p:id', 'title', 'xml:lang']);
+            assert.strictEqual(count('count(/*/@*)'), 3);
+            assert.strictEqual(count('count(/*/*/@*)'), 0);
+            assert.strictEqual(xpath.parse('string(/*/@*)').evaluateString({ node: doc }), '1');
+            assert.strictEqual(xpath.parse('name(/*/@*)').evaluateString({ node: doc }), 'p:id');
+
+            // No attribute is named xmlns. The default node resolver binds the xmlns
+            // prefix, so @xmlns:p and @xmlns:* resolve, and match nothing.
+            assert.deepEqual(names("/*/@*[name()='xmlns']"), []);
+            assert.deepEqual(names('/*/@xmlns:p'), []);
+            assert.deepEqual(names('/*/@xmlns:*'), []);
+            assert.deepEqual(names('/*/@p:id'), ['p:id']);
+
+            assert.deepEqual(
+                xpath.parse('/*/namespace::*').select({ node: doc }).map(n => n.localName + '=' + n.nodeValue),
+                ['xml=http://www.w3.org/XML/1998/namespace', 'p=http://book.com', '=http://default.com']
+            );
+        });
+
         it('should allow using node positions', () => {
             const doc = parseXml(`<books>
                 <book>

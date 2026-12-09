@@ -2092,12 +2092,14 @@ var xpath = (typeof exports === 'undefined') ? {} : exports;
                 break;
 
             case Step.ATTRIBUTE:
-                // look at the attributes
+                // look at the attributes, except namespace declarations (xmlns and
+                // xmlns:*): XPath 1.0 5.3 gives them no attribute nodes, and 5.4 makes
+                // them namespace nodes
                 var nnm = xpc.contextNode.attributes;
                 if (nnm != null) {
                     for (var k = 0; k < nnm.length; k++) {
                         var m = nnm.item(k);
-                        if (step.nodeTest.matches(m, xpc)) {
+                        if (m.namespaceURI !== XPath.XMLNS_NAMESPACE_URI && step.nodeTest.matches(m, xpc)) {
                             newNodes.push(m);
                         }
                     }
