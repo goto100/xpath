@@ -4,6 +4,16 @@ All notable changes to this project are listed here. Dates are the npm
 publish dates. Earlier entries were reconstructed from the git history and
 npm, so the older they are, the less detail they have.
 
+## Unreleased
+
+### Fixed
+
+- `local-name()` returns an empty string for the root node, text nodes
+  (including CDATA sections) and comments, as XPath 1.0 §4.1 and §5
+  specify, since they have no expanded-name. It used to return `#document`,
+  `#text`, `#cdata-section` or `#comment`. `name()` already returned an
+  empty string for them.
+
 ## 0.1.0
 
 ### Breaking changes
